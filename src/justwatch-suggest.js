@@ -213,18 +213,12 @@ function makeItems(edges, cacheDir, fileManager) {
 			icon: { path: posterPath },
 			quicklookurl: jwUrl,
 			valid: true,
-			mods: {
-				cmd: {
-					subtitle: "📋 Copy URL to clipboard",
-					arg: jwUrl,
-				},
-				alt: {
-					subtitle: "🔍 Search on IMDb",
-					arg: `https://www.imdb.com/find?q=${encodeURIComponent(
-						title
-					)}`,
-				},
-			},
+            mods: {
+                cmd: {
+                    subtitle: 'View streaming services',
+                    arg: node.id
+                }
+            }
 		};
 	});
 }
