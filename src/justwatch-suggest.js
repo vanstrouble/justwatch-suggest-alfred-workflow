@@ -3,8 +3,6 @@ ObjC.import("stdlib");
 
 const ICON = "icon.png";
 const JUSTWATCH_GRAPHQL_URL = "https://apis.justwatch.com/graphql";
-const DEFAULT_COUNTRY = "MX";
-const DEFAULT_LANGUAGE = "es";
 
 /**
  * Reads text file if exists
@@ -226,9 +224,12 @@ function makeItems(edges, cacheDir, fileManager) {
 /**
  * Fetches suggestions from JustWatch GraphQL API using curl
  * @param {string} query - The search query
+ * @param {string} country - Country code
+ * @param {string} language - Language code
+ * @param {number} maxResults - Maximum number of results
  * @returns {Object[]} Array of edges with results
  */
-function fetchSuggestions(query) {
+function fetchSuggestions(query, country, language, maxResults) {
 	const graphqlQuery = {
 		query: `query GetSearchTitles($country: Country!, $language: Language!, $first: Int!, $filter: TitleFilter) {
             popularTitles(country: $country, first: $first, filter: $filter) {
@@ -247,9 +248,9 @@ function fetchSuggestions(query) {
             }
         }`,
 		variables: {
-			country: DEFAULT_COUNTRY,
-			language: DEFAULT_LANGUAGE,
-			first: 20,
+			country: country,
+			language: language,
+			first: maxResults,
 			filter: {
 				searchQuery: query,
 			},
@@ -325,8 +326,16 @@ function run(argv) {
 		});
 	}
 
-	// Setup cache directory
+	// Read Alfred workflow variables
 	const env = $.NSProcessInfo.processInfo.environment;
+	const country = ObjC.unwrap(env.objectForKey("default_country"));
+	const language = ObjC.unwrap(env.objectForKey("default_language"));
+	const maxResults = parseInt(
+		ObjC.unwrap(env.objectForKey("n_result")),
+		10
+	);
+
+	// Setup cache directory
 	const workflowCache = ObjC.unwrap(
 		env.objectForKey("alfred_workflow_cache")
 	);
@@ -373,7 +382,7 @@ function run(argv) {
 
 	// Fetch fresh data
 	try {
-		const results = fetchSuggestions(query);
+		const results = fetchSuggestions(query, country, language, maxResults);
 
 		let resultData;
 		if (!results || results.length === 0) {

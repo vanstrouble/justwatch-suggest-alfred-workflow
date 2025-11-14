@@ -2,8 +2,6 @@ ObjC.import("Foundation");
 ObjC.import("stdlib");
 
 const JUSTWATCH_GRAPHQL_URL = "https://apis.justwatch.com/graphql";
-const DEFAULT_COUNTRY = "MX";
-const DEFAULT_LANGUAGE = "es";
 const CACHE_EXPIRY = 3600; // 1 hour - offers don't change frequently
 const CURL_TIMEOUT = 5; // 5 seconds max
 
@@ -50,9 +48,11 @@ function writeCache(filepath, data) {
 /**
  * Fetches title offers from JustWatch GraphQL API using curl
  * @param {string} nodeId - The title node ID
+ * @param {string} country - Country code
+ * @param {string} language - Language code
  * @returns {Object|null} Response data or null
  */
-function fetchTitleOffers(nodeId) {
+function fetchTitleOffers(nodeId, country, language) {
 	const graphqlQuery = {
 		query: `query GetTitleOffers($nodeId: ID!, $country: Country!, $language: Language!) {
 			node(id: $nodeId) {
@@ -77,8 +77,8 @@ function fetchTitleOffers(nodeId) {
 		}`,
 		variables: {
 			nodeId: nodeId,
-			country: DEFAULT_COUNTRY,
-			language: DEFAULT_LANGUAGE,
+			country: country,
+			language: language,
 		},
 	};
 
@@ -275,8 +275,12 @@ function run(argv) {
 		return "# Error\n\nNo title ID provided.";
 	}
 
-	// Setup cache
+	// Read Alfred workflow variables
 	const env = $.NSProcessInfo.processInfo.environment;
+	const country = ObjC.unwrap(env.objectForKey("default_country"));
+	const language = ObjC.unwrap(env.objectForKey("default_language"));
+
+	// Setup cache
 	const workflowCache = ObjC.unwrap(
 		env.objectForKey("alfred_workflow_cache")
 	);
@@ -305,7 +309,7 @@ function run(argv) {
 
 	// Fetch fresh data
 	try {
-		const response = fetchTitleOffers(nodeId);
+		const response = fetchTitleOffers(nodeId, country, language);
 
 		if (!response || !response.data || !response.data.node) {
 			return "# Error\n\nNo information found for this title.";
