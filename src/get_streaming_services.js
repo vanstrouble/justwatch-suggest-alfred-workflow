@@ -6,37 +6,28 @@ const CACHE_EXPIRY = 3600; // 1 hour - offers don't change frequently
 const CURL_TIMEOUT = 5; // 5 seconds max
 
 /**
- * Reads cache file
- * @param {string} filepath - Cache file path
+ * Reads text file if exists
+ * @param {string} filepath - File path
  * @param {Object} fileManager - NSFileManager instance
- * @returns {Object|null} Cached data or null
+ * @returns {string|null} File content or null
  */
-function readCache(filepath, fileManager) {
+function readTextFile(filepath, fileManager) {
 	if (!fileManager.fileExistsAtPath(filepath)) return null;
 
 	const data = $.NSData.dataWithContentsOfFile(filepath);
 	if (!data) return null;
 
-	const jsonString = $.NSString.alloc.initWithDataEncoding(
-		data,
-		$.NSUTF8StringEncoding
-	).js;
-
-	try {
-		return JSON.parse(jsonString);
-	} catch (e) {
-		return null;
-	}
+	return $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding)
+		.js;
 }
 
 /**
- * Writes cache file
- * @param {string} filepath - Cache file path
- * @param {Object} data - Data to cache
+ * Writes text file
+ * @param {string} filepath - File path
+ * @param {string} content - Content to write
  */
-function writeCache(filepath, data) {
-	const jsonString = JSON.stringify(data);
-	const nsString = $.NSString.stringWithString(jsonString);
+function writeTextFile(filepath, content) {
+	const nsString = $.NSString.stringWithString(content);
 	nsString.writeToFileAtomicallyEncodingError(
 		filepath,
 		true,
@@ -89,7 +80,7 @@ function fetchTitleOffers(nodeId, country, language) {
 		task.setLaunchPath("/bin/sh");
 		task.setArguments([
 			"-c",
-			`/usr/bin/curl -s -m ${CURL_TIMEOUT} -X POST "${JUSTWATCH_GRAPHQL_URL}" -H "Content-Type: application/json" -d '${jsonBody}'`,
+			`/usr/bin/curl -s --max-time ${CURL_TIMEOUT} -X POST "${JUSTWATCH_GRAPHQL_URL}" -H "Content-Type: application/json" -d '${jsonBody}'`,
 		]);
 
 		const pipe = $.NSPipe.pipe;
@@ -294,17 +285,27 @@ function run(argv) {
 		$()
 	);
 
-	const cacheFile = `${cacheDir}/offers_${nodeId}.json`;
+	const cacheFile = `${cacheDir}/offers_cache.json`;
 	const currentTime = Math.floor(Date.now() / 1000);
 
-	// Check cache first
-	const cachedData = readCache(cacheFile, fileManager);
+	// Read existing cache
+	let cache = {};
+	const cacheData = readTextFile(cacheFile, fileManager);
+	if (cacheData) {
+		try {
+			cache = JSON.parse(cacheData);
+		} catch (e) {
+			cache = {};
+		}
+	}
+
+	// Check cache for this nodeId
 	if (
-		cachedData &&
-		cachedData.timestamp &&
-		currentTime - cachedData.timestamp < CACHE_EXPIRY
+		cache[nodeId] &&
+		cache[nodeId].timestamp &&
+		currentTime - cache[nodeId].timestamp < CACHE_EXPIRY
 	) {
-		return cachedData.markdown;
+		return cache[nodeId].markdown;
 	}
 
 	// Fetch fresh data
@@ -318,17 +319,28 @@ function run(argv) {
 		const node = response.data.node;
 		const markdown = generateMarkdown(node);
 
-		// Cache the result
-		writeCache(cacheFile, {
+		// Update cache
+		cache[nodeId] = {
 			markdown: markdown,
 			timestamp: currentTime,
-		});
+		};
+
+		// Clean old cache entries (keep last 20 offers)
+		const entries = Object.entries(cache);
+		if (entries.length > 20) {
+			entries.sort(
+				(a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0)
+			);
+			cache = Object.fromEntries(entries.slice(0, 20));
+		}
+
+		writeTextFile(cacheFile, JSON.stringify(cache));
 
 		return markdown;
 	} catch (error) {
 		// Try to return stale cache on error
-		if (cachedData && cachedData.markdown) {
-			return cachedData.markdown;
+		if (cache[nodeId] && cache[nodeId].markdown) {
+			return cache[nodeId].markdown;
 		}
 
 		return `# Error\n\nCould not fetch information: ${
