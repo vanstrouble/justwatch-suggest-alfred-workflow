@@ -163,17 +163,6 @@ function cleanupImageCache(cacheDir, fileManager, maxFiles = 200) {
  * @returns {Object[]} Array of Alfred item objects
  */
 function makeItems(edges, cacheDir, fileManager) {
-	if (!edges || edges.length === 0) {
-		return [
-			{
-				title: "No results found",
-				subtitle: "Try a different search term",
-				icon: { path: ICON },
-				valid: false,
-			},
-		];
-	}
-
 	const imagesDir = `${cacheDir}/images`;
 	fileManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
 		$(imagesDir),
