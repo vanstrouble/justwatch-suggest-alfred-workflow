@@ -366,7 +366,7 @@ function run(argv) {
 	const currentTime = Math.floor(Date.now() / 1000);
 	const cacheExpiry = 300; // 5 minutes
 
-	// Return cached data if valid (skip image downloads)
+	// Return cached data if valid
 	if (
 		cache[queryKey] &&
 		cache[queryKey].timestamp &&
@@ -383,11 +383,10 @@ function run(argv) {
 	// Fetch fresh data
 	try {
 		const results = fetchSuggestions(query, country, language, maxResults);
-
-		let resultData;
-		if (!results || results.length === 0) {
-			resultData = {
-				items: [
+		const resultData = {
+			items: results.length > 0
+				? makeItems(results, cacheDir, fileManager)
+				: [
 					{
 						title: "No results found",
 						subtitle: `No JustWatch results for "${query}"`,
@@ -395,12 +394,7 @@ function run(argv) {
 						valid: false,
 					},
 				],
-			};
-		} else {
-			resultData = {
-				items: makeItems(results, cacheDir, fileManager),
-			};
-		}
+		};
 
 		// Update cache
 		cache[queryKey] = {
