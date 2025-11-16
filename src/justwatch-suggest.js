@@ -365,8 +365,9 @@ function run(argv) {
 	}
 
 	// Cleanup image cache occasionally (5% probability)
+	// Keep 20x the max results to cache multiple searches
 	if (Math.random() < 0.05) {
-		cleanupImageCache(cacheDir, fileManager, 200);
+		cleanupImageCache(cacheDir, fileManager, maxResults * 20);
 	}
 
 	// Fetch fresh data
