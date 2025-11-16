@@ -55,32 +55,31 @@ function downloadPoster(posterId, posterUrl, imagesDir, fileManager) {
 
 	// Build URL with SMALL size (s166 instead of s718)
 	const fullUrl = `https://images.justwatch.com${posterUrl}`
-		.replace("{profile}", "s166") // 166px width - mucho más ligero
+		.replace("{profile}", "s166")
 		.replace("{format}", "jpg");
 
 	try {
-		// Download synchronously
 		const task = $.NSTask.alloc.init;
 		task.setLaunchPath("/usr/bin/curl");
 		task.setArguments([
-			"-s", // Silent
-			"-m",
-			"3", // Max 3 seconds timeout
+			"-sL", // Silent + follow redirects
+			"--max-time",
+			"3", // Timeout
+			"--compressed", // Accept compression
 			"-o",
 			filepath,
 			fullUrl,
 		]);
 
-		const errorPipe = $.NSPipe.pipe;
-		task.setStandardError(errorPipe);
-
+		task.setStandardError($.NSPipe.pipe);
 		task.launch;
-		task.waitUntilExit; // Wait for completion
-
-		const exitCode = task.terminationStatus;
+		task.waitUntilExit;
 
 		// Verify file was created and has content
-		if (exitCode === 0 && fileManager.fileExistsAtPath(filepath)) {
+		if (
+			task.terminationStatus === 0 &&
+			fileManager.fileExistsAtPath(filepath)
+		) {
 			const attrs = fileManager.attributesOfItemAtPathError(
 				$(filepath),
 				$()
@@ -88,7 +87,6 @@ function downloadPoster(posterId, posterUrl, imagesDir, fileManager) {
 			const fileSize = ObjC.unwrap(attrs.objectForKey("NSFileSize"));
 
 			if (fileSize > 1000) {
-				// At least 1KB
 				return filepath;
 			}
 		}
@@ -200,12 +198,12 @@ function makeItems(edges, cacheDir, fileManager) {
 			icon: { path: posterPath },
 			quicklookurl: jwUrl,
 			valid: true,
-            mods: {
-                cmd: {
-                    subtitle: 'View streaming services',
-                    arg: node.id
-                }
-            }
+			mods: {
+				cmd: {
+					subtitle: "View streaming services",
+					arg: node.id,
+				},
+			},
 		};
 	});
 }
@@ -319,10 +317,7 @@ function run(argv) {
 	const env = $.NSProcessInfo.processInfo.environment;
 	const country = ObjC.unwrap(env.objectForKey("default_country"));
 	const language = ObjC.unwrap(env.objectForKey("default_language"));
-	const maxResults = parseInt(
-		ObjC.unwrap(env.objectForKey("n_result")),
-		10
-	);
+	const maxResults = parseInt(ObjC.unwrap(env.objectForKey("n_result")), 10);
 
 	// Setup cache directory
 	const workflowCache = ObjC.unwrap(
@@ -374,16 +369,17 @@ function run(argv) {
 	try {
 		const results = fetchSuggestions(query, country, language, maxResults);
 		const resultData = {
-			items: results.length > 0
-				? makeItems(results, cacheDir, fileManager)
-				: [
-					{
-						title: "No results found",
-						subtitle: `No JustWatch results for "${query}"`,
-						icon: { path: ICON },
-						valid: false,
-					},
-				],
+			items:
+				results.length > 0
+					? makeItems(results, cacheDir, fileManager)
+					: [
+							{
+								title: "No results found",
+								subtitle: `No JustWatch results for "${query}"`,
+								icon: { path: ICON },
+								valid: false,
+							},
+					  ],
 		};
 
 		// Update cache
