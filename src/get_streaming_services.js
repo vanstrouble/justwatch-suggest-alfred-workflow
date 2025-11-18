@@ -255,6 +255,58 @@ function generateMarkdown(node) {
 }
 
 /**
+ * Gets current configuration hash
+ * @param {string} country - Country code
+ * @param {string} language - Language code
+ * @returns {string} Configuration identifier
+ */
+function getConfigHash(country, language) {
+	return `${country}_${language}`;
+}
+
+/**
+ * Checks if configuration changed and clears offers cache if needed
+ * @param {string} cacheDir - Cache directory
+ * @param {Object} fileManager - NSFileManager instance
+ * @param {string} currentConfig - Current configuration hash
+ * @returns {boolean} True if cache was cleared
+ */
+function checkAndUpdateConfig(cacheDir, fileManager, currentConfig) {
+	const configFile = `${cacheDir}/config.json`;
+
+	// Read stored config
+	const storedConfigData = readTextFile(configFile, fileManager);
+	let storedConfig = null;
+
+	if (storedConfigData) {
+		try {
+			const configData = JSON.parse(storedConfigData);
+			storedConfig = configData.hash;
+		} catch (e) {
+			storedConfig = null;
+		}
+	}
+
+	// If config changed, clear offers cache
+	if (storedConfig !== currentConfig) {
+		const offersFile = `${cacheDir}/offers_cache.json`;
+		if (fileManager.fileExistsAtPath(offersFile)) {
+			fileManager.removeItemAtPathError($(offersFile), $());
+		}
+
+		// Save new config (justwatch-suggest.js will also update this)
+		writeTextFile(configFile, JSON.stringify({
+			hash: currentConfig,
+			timestamp: Math.floor(Date.now() / 1000)
+		}));
+
+		return true;
+	}
+
+	return false;
+}
+
+/**
  * Main entry point for Alfred Run Script
  * @param {string[]} argv - Command line arguments (nodeId)
  * @returns {string} Markdown formatted output
@@ -284,6 +336,10 @@ function run(argv) {
 		$(),
 		$()
 	);
+
+	// Check if configuration changed
+	const currentConfig = getConfigHash(country, language);
+	checkAndUpdateConfig(cacheDir, fileManager, currentConfig);
 
 	const cacheFile = `${cacheDir}/offers_cache.json`;
 	const currentTime = Math.floor(Date.now() / 1000);

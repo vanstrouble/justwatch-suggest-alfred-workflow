@@ -289,6 +289,85 @@ function fetchSuggestions(query, country, language, maxResults) {
 }
 
 /**
+ * Gets current configuration hash
+ * @param {string} country - Country code
+ * @param {string} language - Language code
+ * @param {number} maxResults - Max results
+ * @returns {string} Configuration identifier
+ */
+function getConfigHash(country, language, maxResults) {
+	return `${country}_${language}_${maxResults}`;
+}
+
+/**
+ * Clears all cache (searches, images, offers)
+ * @param {string} cacheDir - Cache directory
+ * @param {Object} fileManager - NSFileManager instance
+ */
+function clearAllCache(cacheDir, fileManager) {
+	try {
+		// Remove cache.json
+		const cacheFile = `${cacheDir}/cache.json`;
+		if (fileManager.fileExistsAtPath(cacheFile)) {
+			fileManager.removeItemAtPathError($(cacheFile), $());
+		}
+
+		// Remove offers_cache.json
+		const offersFile = `${cacheDir}/offers_cache.json`;
+		if (fileManager.fileExistsAtPath(offersFile)) {
+			fileManager.removeItemAtPathError($(offersFile), $());
+		}
+
+		// Remove all images
+		const imagesDir = `${cacheDir}/images`;
+		if (fileManager.fileExistsAtPath(imagesDir)) {
+			fileManager.removeItemAtPathError($(imagesDir), $());
+		}
+	} catch (e) {
+		// Ignore errors
+	}
+}
+
+/**
+ * Checks if configuration changed and clears cache if needed
+ * @param {string} cacheDir - Cache directory
+ * @param {Object} fileManager - NSFileManager instance
+ * @param {string} currentConfig - Current configuration hash
+ * @returns {boolean} True if cache was cleared
+ */
+function checkAndUpdateConfig(cacheDir, fileManager, currentConfig) {
+	const configFile = `${cacheDir}/config.json`;
+
+	// Read stored config
+	const storedConfigData = readTextFile(configFile, fileManager);
+	let storedConfig = null;
+
+	if (storedConfigData) {
+		try {
+			const configData = JSON.parse(storedConfigData);
+			storedConfig = configData.hash;
+		} catch (e) {
+			storedConfig = null;
+		}
+	}
+
+	// If config changed, clear all cache
+	if (storedConfig !== currentConfig) {
+		clearAllCache(cacheDir, fileManager);
+
+		// Save new config
+		writeTextFile(configFile, JSON.stringify({
+			hash: currentConfig,
+			timestamp: Math.floor(Date.now() / 1000)
+		}));
+
+		return true;
+	}
+
+	return false;
+}
+
+/**
  * Main Alfred Script Filter entry point
  * @param {string[]} argv - Command line arguments (query)
  * @returns {string} JSON string for Alfred Script Filter
@@ -332,6 +411,10 @@ function run(argv) {
 		$(),
 		$()
 	);
+
+	// Check if configuration changed
+	const currentConfig = getConfigHash(country, language, maxResults);
+	checkAndUpdateConfig(cacheDir, fileManager, currentConfig);
 
 	const cacheFile = `${cacheDir}/cache.json`;
 
