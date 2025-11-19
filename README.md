@@ -16,6 +16,12 @@ Type your search query in Alfred using your configured keyword (default: `jw` or
 - **Action:** Press `Enter` to open JustWatch page in your browser
 - **Quick Look:** Press `⇧` (Shift) or `⌘Y` to preview the JustWatch page
 - **View Streaming Services:** Hold `⌘` (Command) and press `Enter` to see where to watch
+- **Search on IMDb:** Hold `⌥` (Option/Alt) and press `Enter` to search the title on IMDb
+
+<img src="img/jw.png" alt="JustWatch Alfred Workflow Suggestion lists Batman titles" width="530"/>
+
+<img src="img/just-batman-wtw.png" alt="JustWatch Alfred Workflow Suggestion showing where to watch The Batman" width="530"/>
+
 
 #### Examples:
 
@@ -33,12 +39,17 @@ Configure your region and language preferences in Alfred's workflow configuratio
 
 Select your country using the appropriate two-letter code:
 
-| Region | Countries |
-|--------|-----------|
-| **Americas** | `AR` Argentina, `BR` Brazil, `CA` Canada, `CL` Chile, `CO` Colombia, `MX` Mexico, `US` United States |
-| **Europe** | `AT` Austria, `BE` Belgium, `CH` Switzerland, `CZ` Czech Republic, `DE` Germany, `DK` Denmark, `ES` Spain, `FI` Finland, `FR` France, `GB` United Kingdom, `GR` Greece, `HU` Hungary, `IE` Ireland, `IT` Italy, `NL` Netherlands, `NO` Norway, `PL` Poland, `PT` Portugal, `RO` Romania, `RU` Russia, `SE` Sweden, `TR` Turkey |
-| **Asia-Pacific** | `AU` Australia, `HK` Hong Kong, `ID` Indonesia, `IN` India, `JP` Japan, `KR` South Korea, `MY` Malaysia, `NZ` New Zealand, `PH` Philippines, `SG` Singapore, `TH` Thailand, `TW` Taiwan, `VN` Vietnam |
-| **Middle East & Africa** | `AE` United Arab Emirates, `EG` Egypt, `IL` Israel, `SA` Saudi Arabia, `ZA` South Africa |
+| Code | Country |
+|------|---------|
+| `US` | United States |
+| `MX` | Mexico |
+| `GB` | United Kingdom |
+| `CA` | Canada |
+| `ES` | Spain |
+| `JP` | Japan |
+| `KR` | Korean |
+
+**Official Documentation:** For the most up-to-date list of supported countries, visit [JustWatch Available Countries](https://apis.justwatch.com/docs/api/#:~:text=Locales).
 
 ### Language Codes
 
@@ -49,21 +60,10 @@ Select your preferred language for titles and content:
 | `en` | English |
 | `es` | Spanish (Español) |
 | `de` | German (Deutsch) |
-| `fr` | French (Français) |
-| `it` | Italian (Italiano) |
-| `pt` | Portuguese (Português) |
 | `ja` | Japanese (日本語) |
 | `ko` | Korean (한국어) |
-| `zh` | Chinese (中文) |
-| `ru` | Russian (Русский) |
-| `ar` | Arabic (العربية) |
-| `nl` | Dutch (Nederlands) |
-| `pl` | Polish (Polski) |
-| `tr` | Turkish (Türkçe) |
-| `sv` | Swedish (Svenska) |
-| `da` | Danish (Dansk) |
-| `fi` | Finnish (Suomi) |
-| `no` | Norwegian (Norsk) |
+
+> **Note:** Spanish (`es`) adapts automatically based on your selected country. For example, `MX` + `es` shows Latin American Spanish titles, while `ES` + `es` shows European Spanish titles.
 
 ### Results Limit
 
