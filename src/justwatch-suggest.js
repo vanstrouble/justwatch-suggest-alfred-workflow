@@ -181,6 +181,7 @@ function makeItems(edges, cacheDir, fileManager) {
 		if (year) subtitle += ` (${year})`;
 
 		const jwUrl = `https://www.justwatch.com${content.fullPath}`;
+		const imdbSearchUrl = `https://www.imdb.com/find/?q=${encodeURIComponent(title)}`;
 
 		// Download poster (with timeout and small size)
 		const posterPath = downloadPoster(
@@ -200,8 +201,12 @@ function makeItems(edges, cacheDir, fileManager) {
 			valid: true,
 			mods: {
 				cmd: {
-					subtitle: "View streaming services",
+					subtitle: "⌘ View streaming services",
 					arg: node.id,
+				},
+				alt: {
+					subtitle: "⌥ Search on IMDb",
+					arg: imdbSearchUrl,
 				},
 			},
 		};
