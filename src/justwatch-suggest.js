@@ -3,6 +3,11 @@ ObjC.import("stdlib");
 
 const ICON = "icon.png";
 const JUSTWATCH_GRAPHQL_URL = "https://apis.justwatch.com/graphql";
+const SHOW_POSTER = (() => {
+	const env = $.NSProcessInfo.processInfo.environment;
+	const showPoster = ObjC.unwrap(env.objectForKey("show_poster"));
+	return showPoster === "1" || showPoster === "true";
+})();
 
 /**
  * Reads text file if exists
@@ -36,6 +41,20 @@ function writeTextFile(filepath, content) {
 }
 
 /**
+ * Creates result data with optional Alfred cache
+ * @param {Object[]} items - Array of Alfred items
+ * @param {boolean} useAlfredCache - Whether to add Alfred cache directive
+ * @returns {Object} Result data object
+ */
+function createResultData(items, useAlfredCache = false) {
+	const result = { items: items };
+	if (useAlfredCache) {
+		result.cache = { seconds: 30, loosereload: true };
+	}
+	return result;
+}
+
+/**
  * Downloads a poster image synchronously (small version)
  * @param {string} posterId - Unique ID for caching
  * @param {string} posterUrl - Template URL from JustWatch
@@ -44,7 +63,7 @@ function writeTextFile(filepath, content) {
  * @returns {string} Local file path or default icon
  */
 function downloadPoster(posterId, posterUrl, imagesDir, fileManager) {
-	if (!posterUrl) return ICON;
+	if (!posterUrl || !SHOW_POSTER) return ICON;
 
 	const filepath = `${imagesDir}/${posterId}.jpg`;
 
@@ -162,12 +181,15 @@ function cleanupImageCache(cacheDir, fileManager, maxFiles = 200) {
  */
 function makeItems(edges, cacheDir, fileManager) {
 	const imagesDir = `${cacheDir}/images`;
-	fileManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
-		$(imagesDir),
-		true,
-		$(),
-		$()
-	);
+	// Only create images directory if SHOW_POSTER is enabled
+	if (SHOW_POSTER) {
+		fileManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
+			$(imagesDir),
+			true,
+			$(),
+			$()
+		);
+	}
 
 	return edges.map((edge) => {
 		const node = edge.node;
@@ -381,20 +403,20 @@ function run(argv) {
 	const query = argv[0]?.trim() || "";
 
 	if (!query) {
-		return JSON.stringify({ items: [] });
+		return JSON.stringify(createResultData([]));
 	}
 
 	if (query.length < 3) {
-		return JSON.stringify({
-			items: [
+		return JSON.stringify(
+			createResultData([
 				{
 					title: "Keep typing...",
 					subtitle: "Type at least 3 characters to search JustWatch",
 					icon: { path: ICON },
 					valid: false,
 				},
-			],
-		});
+			])
+		);
 	}
 
 	// Read Alfred workflow variables
@@ -423,6 +445,46 @@ function run(argv) {
 
 	const cacheFile = `${cacheDir}/cache.json`;
 
+	// Cleanup image cache occasionally (5% probability)
+	// Keep 20x the max results to cache multiple searches
+	if (Math.random() < 0.05) {
+		cleanupImageCache(cacheDir, fileManager, maxResults * 20);
+	}
+
+	// When SHOW_POSTER is disabled, skip file cache and let Alfred handle caching
+	if (!SHOW_POSTER) {
+		try {
+			const results = fetchSuggestions(query, country, language, maxResults);
+			const items =
+				results.length > 0
+					? makeItems(results, cacheDir, fileManager)
+					: [
+							{
+								title: "No results found",
+								subtitle: `No JustWatch results for "${query}"`,
+								icon: { path: ICON },
+								valid: false,
+							},
+					  ];
+			return JSON.stringify(createResultData(items, true));
+		} catch (error) {
+			return JSON.stringify(
+				createResultData(
+					[
+						{
+							title: "Error",
+							subtitle: error.message || String(error),
+							icon: { path: ICON },
+							valid: false,
+						},
+					],
+					true
+				)
+			);
+		}
+	}
+
+	// SHOW_POSTER enabled: use file cache
 	// Read existing cache
 	let cache = {};
 	const cacheData = readTextFile(cacheFile, fileManager);
@@ -447,28 +509,21 @@ function run(argv) {
 		return JSON.stringify(cache[queryKey].data);
 	}
 
-	// Cleanup image cache occasionally (5% probability)
-	// Keep 20x the max results to cache multiple searches
-	if (Math.random() < 0.05) {
-		cleanupImageCache(cacheDir, fileManager, maxResults * 20);
-	}
-
 	// Fetch fresh data
 	try {
 		const results = fetchSuggestions(query, country, language, maxResults);
-		const resultData = {
-			items:
-				results.length > 0
-					? makeItems(results, cacheDir, fileManager)
-					: [
-							{
-								title: "No results found",
-								subtitle: `No JustWatch results for "${query}"`,
-								icon: { path: ICON },
-								valid: false,
-							},
-					  ],
-		};
+		const items =
+			results.length > 0
+				? makeItems(results, cacheDir, fileManager)
+				: [
+						{
+							title: "No results found",
+							subtitle: `No JustWatch results for "${query}"`,
+							icon: { path: ICON },
+							valid: false,
+						},
+				  ];
+		const resultData = createResultData(items);
 
 		// Update cache
 		cache[queryKey] = {
@@ -491,15 +546,15 @@ function run(argv) {
 
 		return JSON.stringify(resultData);
 	} catch (error) {
-		return JSON.stringify({
-			items: [
+		return JSON.stringify(
+			createResultData([
 				{
 					title: "Error",
 					subtitle: error.message || String(error),
 					icon: { path: ICON },
 					valid: false,
 				},
-			],
-		});
+			])
+		);
 	}
 }
