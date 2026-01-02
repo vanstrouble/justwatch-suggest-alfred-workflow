@@ -8,6 +8,7 @@ const SHOW_POSTER = (() => {
 	const showPoster = ObjC.unwrap(env.objectForKey("show_poster"));
 	return showPoster === "1" || showPoster === "true";
 })();
+let query = "";
 
 /**
  * Reads text file if exists
@@ -221,6 +222,9 @@ function makeItems(edges, cacheDir, fileManager) {
 			icon: { path: posterPath },
 			quicklookurl: jwUrl,
 			valid: true,
+			variables: {
+				search_query: query,
+			},
 			mods: {
 				cmd: {
 					subtitle: "⌘ View streaming services",
@@ -400,7 +404,7 @@ function checkAndUpdateConfig(cacheDir, fileManager, currentConfig) {
  * @returns {string} JSON string for Alfred Script Filter
  */
 function run(argv) {
-	const query = argv[0]?.trim() || "";
+	query = argv[0]?.trim() || "";
 
 	if (!query) {
 		return JSON.stringify(createResultData([]));
