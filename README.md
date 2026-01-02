@@ -6,7 +6,8 @@ Find where to watch your favorite content across streaming platforms with a sing
 
 ## Download
 
-- You can download it directly from GitHub [here](https://github.com/vanstrouble/justwatch-suggest-alfred-workflow/releases).
+- Available on the Alfred Gallery. [Get it here](https://alfred.app/workflows/vanstrouble/justwatch-suggest/).
+- You can download it directly [from GitHub here](https://github.com/vanstrouble/justwatch-suggest-alfred-workflow/releases).
 
 ## Usage
 
