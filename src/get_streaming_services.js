@@ -261,6 +261,10 @@ function relativeTime(seconds) {
 	return `${hours} hours ago`;
 }
 
+function formatFooter(timeText) {
+	return `Last updated: ${timeText}   ⌥ Update Now   ·   ⌘ Open in Browser`;
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 function run(argv) {
@@ -284,7 +288,7 @@ function run(argv) {
 	if (cached?.timestamp && (now - cached.timestamp) < CACHE_EXPIRY) {
 		return JSON.stringify({
 			response: cached.markdown,
-			footer:   `Last updated: ${relativeTime(now - cached.timestamp)}`,
+			footer:   formatFooter(relativeTime(now - cached.timestamp)),
 		});
 	}
 
@@ -296,7 +300,7 @@ function run(argv) {
 		if (cached?.markdown) {
 			return JSON.stringify({
 				response: cached.markdown,
-				footer:   `Last updated: ${relativeTime(now - cached.timestamp)} (offline)`,
+				footer:   formatFooter(relativeTime(now - cached.timestamp) + " (offline)"),
 			});
 		}
 		return JSON.stringify({ response: "# Error\n\nNo information found for this title." });
@@ -309,6 +313,6 @@ function run(argv) {
 
 	return JSON.stringify({
 		response: markdown,
-		footer:   "Last updated: Just now",
+		footer:   formatFooter("Just now"),
 	});
 }
