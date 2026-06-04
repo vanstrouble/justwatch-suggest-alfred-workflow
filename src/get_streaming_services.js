@@ -262,7 +262,8 @@ function relativeTime(seconds) {
 }
 
 function formatFooter(timeText) {
-	return `Last updated: ${timeText}   ⌥ Update Now   ·   ⌘ Open in Browser`;
+	return `Last updated: ${timeText}`;
+	// return `Last updated: ${timeText}   ⌥ Update Now   ·   ⌘ Open in Browser`;
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
