@@ -1,3 +1,5 @@
+#!/usr/bin/osascript -l JavaScript
+
 ObjC.import("Foundation");
 ObjC.import("stdlib");
 
@@ -218,7 +220,7 @@ function makeItems(edges, cacheDir, fileManager) {
 			uid: node.id,
 			title: title,
 			subtitle: subtitle,
-			arg: jwUrl,
+			arg: node.id,
 			icon: { path: posterPath },
 			quicklookurl: jwUrl,
 			valid: true,
@@ -227,13 +229,13 @@ function makeItems(edges, cacheDir, fileManager) {
 			},
 			mods: {
 				cmd: {
-					subtitle: "⌘ View streaming services",
-					arg: node.id,
+					subtitle: "⌘ Open JustWatch info in Browser",
+					arg: jwUrl,
 				},
-				alt: {
-					subtitle: "⌥ Search on IMDb",
-					arg: imdbSearchUrl,
-				},
+				// alt: {
+				// 	subtitle: "⌥ Search on IMDb",
+				// 	arg: imdbSearchUrl,
+				// },
 			},
 		};
 	});
