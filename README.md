@@ -14,10 +14,9 @@ Find where to watch your favorite content across streaming platforms with a sing
 Type your search query in Alfred using your configured keyword (default: `jw` or your preferred trigger).
 
 - **Keyword:** `[your-keyword] [search query]`
-- **Action:** Press `Enter` to open JustWatch page in your browser
-- **Quick Look:** Press `⇧` (Shift) or `⌘Y` to preview the JustWatch page
-- **View Streaming Services:** Hold `⌘` (Command) and press `Enter` to see where to watch
-- **Search on IMDb:** Hold `⌥` (Option/Alt) and press `Enter` to search the title on IMDb
+- **Action:** Press `↩ Enter` to open a detailed JustWatch view in Alfred
+- **Quick Look:** Press `⇧` (Shift) or `⌘Y` to preview the title's JustWatch page
+- **Open in Browser:** Hold `⌘` (Command) and press `↩ Enter` to open the title's JustWatch page in your browser
 
 <img src="img/jw.png" alt="JustWatch Alfred Workflow Suggestion lists Batman titles" width="530"/>
 
