@@ -99,7 +99,7 @@ function fetchTitleOffers(nodeId, country, language) {
 
 // ─── Offer processing ────────────────────────────────────────────────────────
 
-const TYPE_PRIORITY = { FLATRATE: 0, FREE: 1, ADS: 2, RENT: 3, BUY: 4 };
+const TYPE_PRIORITY = { FLATRATE: 0, FREE: 1, ADS: 2, RENT: 3, BUY: 4, CINEMA: 5 };
 
 const TYPE_LABELS = {
 	FLATRATE: "📺 Streaming",
@@ -107,6 +107,7 @@ const TYPE_LABELS = {
 	ADS:      "📢 Free with ads",
 	RENT:     "💵 Rent",
 	BUY:      "🛒 Buy",
+	CINEMA:   "🎬 Cinema",
 };
 
 function deduplicateOffers(offers) {
