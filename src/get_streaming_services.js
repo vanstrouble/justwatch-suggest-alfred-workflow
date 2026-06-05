@@ -21,6 +21,10 @@ function writeTextFile(filepath, content) {
 		.writeToFileAtomicallyEncodingError(filepath, true, $.NSUTF8StringEncoding, $());
 }
 
+function safeFileStem(value) {
+	return String(value).replace(/[^A-Za-z0-9._-]/g, "_");
+}
+
 // ─── API ─────────────────────────────────────────────────────────────────────
 
 function fetchTitleOffers(nodeId, country, language) {
@@ -60,7 +64,7 @@ function fetchTitleOffers(nodeId, country, language) {
 	};
 
 	// Write body to temp file to avoid shell quoting issues with single quotes
-	const tmpFile = `/tmp/jw_query_${nodeId}.json`;
+	const tmpFile = `/tmp/jw_query_${safeFileStem(nodeId)}.json`;
 	writeTextFile(tmpFile, JSON.stringify(query));
 
 	try {
@@ -104,24 +108,6 @@ const TYPE_LABELS = {
 	RENT:     "💵 Rent",
 	BUY:      "🛒 Buy",
 };
-
-// Known JustWatch packageId → direct base URL for deep links
-const PACKAGE_URLS = {
-	nfx:  "https://www.netflix.com",
-	hbo:  "https://www.max.com",
-	dnp:  "https://www.disneyplus.com",
-	prv:  "https://www.primevideo.com",
-	atp:  "https://tv.apple.com",
-	mbi:  "https://www.mubi.com",
-	pay:  "https://www.paramount.com",
-};
-
-function getServiceUrl(offer, jwFullPath, country) {
-	const base = PACKAGE_URLS[offer.package.packageId];
-	if (base) return base;
-	// Fallback: JustWatch page for this title
-	return `https://www.justwatch.com/${country.toLowerCase()}${jwFullPath}`;
-}
 
 function deduplicateOffers(offers) {
 	const seen = new Map();
@@ -203,7 +189,7 @@ function buildHeader(content, objectType) {
 	return md;
 }
 
-function buildOffers(offers, fullPath, country) {
+function buildOffers(offers) {
 	if (!offers.length) return "*Not available on any streaming service.*\n";
 
 	const groups = groupOffers(offers);
@@ -231,7 +217,7 @@ function buildOffers(offers, fullPath, country) {
 
 function generateMarkdown(node) {
 	const header = buildHeader(node.content, node.objectType);
-	const offers = buildOffers(node.offers || [], node.content.fullPath, "mx");
+	const offers = buildOffers(node.offers || []);
 	return header + offers;
 }
 
@@ -263,7 +249,6 @@ function relativeTime(seconds) {
 
 function formatFooter(timeText) {
 	return `Last updated: ${timeText}`;
-	// return `Last updated: ${timeText}   ⌥ Update Now   ·   ⌘ Open in Browser`;
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
