@@ -295,17 +295,14 @@ function makeItems(edges, cacheDir, fileManager, searchQuery) {
 			valid: true,
 			variables: {
 				search_query: searchQuery,
+				jw_id: node.id,
+				jw_url: jwUrl,
 			},
 			mods: {
 				cmd: {
 					subtitle: "⌘ Open JustWatch info in Browser",
 					arg: jwUrl,
 				},
-				// TODO: Add IMDb search into Alfred workflow and link here
-				// alt: {
-				// 	subtitle: "⌥ Search on IMDb",
-				// 	arg: imdbSearchUrl,
-				// },
 			},
 		};
 	});
